@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Braam Tone.js</title>
+  <script src="https://unpkg.com/tone@14.7.77/build/Tone.js"></script>
+  <style>
+    body {
+      background: #0e0e11;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: sans-serif;
+    }
+    button {
+      font-size: 18px;
+      padding: 12px 24px;
+      background: #1f1f2a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<button id="play">Play BRAAM</button>
+
+<script>
+const master = new Tone.Gain(0.9).toDestination();
+
+// --- EFECTOS ---
+const lowpass = new Tone.Filter(1500, "lowpass");
+
+const distortion = new Tone.Distortion({
+  distortion: 0.4,
+  oversample: "4x"
+});
+
+// compresión multibanda aproximada
+const multiband = new Tone.MultibandCompressor({
+  lowFrequency: 200,
+  highFrequency: 2500,
+  low: { threshold: -24 },
+  mid: { threshold: -28 },
+  high: { threshold: -32 }
+});
+
+// reverb con control de brillo
+const reverb = new Tone.Reverb({
+  decay: 4,
+  wet: 0.4
+});
+
+const highCut = new Tone.Filter(6000, "lowpass");
+
+// cadena
+lowpass.chain(distortion, multiband, highCut, reverb, master);
+
+// --- BRAAM ---
+function playBraam() {
+  const now = Tone.now();
+  const duration = 4;
+
+  // frecuencia base
+  const C2 = Tone.Frequency("C2").toFrequency();
+  const C1 = Tone.Frequency("C1").toFrequency();
+
+  // ligeras desafinaciones (centésimas)
+  const detuneUp = 7;
+  const detuneDown = -7;
+
+  // envolvente común
+  const ampEnv = new Tone.AmplitudeEnvelope({
+    attack: 0.3,
+    decay: 1.5,
+    sustain: 0.6,
+    release: 2
+  }).connect(lowpass);
+
+  // OSCILADORES
+  const osc1 = new Tone.Oscillator({
+    type: "sawtooth",
+    frequency: C2,
+    detune: 0
+  });
+
+  const osc2 = new Tone.Oscillator({
+    type: "sawtooth",
+    frequency: C2,
+    detune: detuneUp
+  });
+
+  const osc3 = new Tone.Oscillator({
+    type: "sawtooth",
+    frequency: C2,
+    detune: detuneDown
+  });
+
+  const sub = new Tone.Oscillator({
+    type: "sine",
+    frequency: C1
+  });
+
+  // conexión
+  osc1.connect(ampEnv);
+  osc2.connect(ampEnv);
+  osc3.connect(ampEnv);
+  sub.connect(ampEnv);
+
+  // inicio
+  osc1.start(now);
+  osc2.start(now);
+  osc3.start(now);
+  sub.start(now);
+
+  ampEnv.triggerAttackRelease(duration, now);
+
+  // parada
+  osc1.stop(now + duration + 2);
+  osc2.stop(now + duration + 2);
+  osc3.stop(now + duration + 2);
+  sub.stop(now + duration + 2);
+}
+
+// --- BOTÓN ---
+document.getElementById("play").addEventListener("click", async () => {
+  await Tone.start();
+  playBraam();
+});
+</script>
+
+</body>
+</html>
